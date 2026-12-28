@@ -1,0 +1,39 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use get_elem? };
+ghost { from Rattle.dmaps_base.specs use comment_block_start, comment_slice_eq };
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dmaps_rattle_scan_comments_base(
+    is_comment: &[u32],
+    idx: usize,
+    out: &mut [usize],
+) -> usize
+    requires { (idx ≤ length is_comment.now) × (idx ≤ length out.old) }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≤ idx)
+        × comment_block_start is_comment.now idx (idx - result)
+        × comment_slice_eq out.new (idx - result) result
+    }
+{
+    dmaps_base::scan_comments_base(is_comment, idx, out)
+}
+
+#[unsafe(no_mangle)]
+pub extern "C" fn dmaps_rattle_scan_comments_opt(
+    is_comment: &[u32],
+    idx: usize,
+    out: &mut [usize],
+) -> usize
+    requires { (idx ≤ length is_comment.now) × (idx ≤ length out.old) }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≤ idx)
+        × comment_block_start is_comment.now idx (idx - result)
+        × comment_slice_eq out.new (idx - result) result
+    }
+{
+    dmaps_opt::scan_comments_opt(is_comment, idx, out)
+}

@@ -1,0 +1,48 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use get_elem? };
+ghost { from Rattle.dmaps_base.specs use comment_block_start, comment_slice_eq };
+
+/// Baseline O(K^2) comment collector mirroring Python's `comments.insert(0, ...)`
+/// with the fixed `cursor > 0` boundary guard preventing line-0 EOF wrap-around.
+pub fn scan_comments_base(is_comment: &[u32], idx: usize, out: &mut [usize]) -> usize
+    requires { (idx ≤ length is_comment.now) × (idx ≤ length out.old) }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≤ idx)
+        × comment_block_start is_comment.now idx (idx - result)
+        × comment_slice_eq out.new (idx - result) result
+    }
+{
+    let mut cursor: usize = idx;
+    let mut count: usize = 0;
+    while cursor > 0 {
+        let prev = cursor - 1;
+        if is_comment[prev] != 1 {
+            break;
+        }
+        // Shift existing elements right by 1 to insert at index 0 (O(K) per insert).
+        let mut s: usize = count;
+        while s > 0 {
+            out[s] = out[s - 1];
+            s -= 1;
+        }
+        out[0] = prev;
+        cursor = prev;
+        count += 1;
+    }
+    count
+}
+
+#[test]
+fn test_scan_comments_base() {
+    let flags: [u32; 5] = [1, 1, 0, 1, 0];
+    let mut out: [usize; 5] = [0, 0, 0, 0, 0];
+    // Line 0 must return 0 (never wrap to end of file)
+    assert!(scan_comments_base(&flags, 0, &mut out) == 0);
+    // Line 2 has comments at [0, 1]
+    assert!(scan_comments_base(&flags, 2, &mut out) == 2 && out[0] == 0 && out[1] == 1);
+    // Line 4 has comment at [3]
+    assert!(scan_comments_base(&flags, 4, &mut out) == 1 && out[0] == 3);
+}

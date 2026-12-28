@@ -1,0 +1,14 @@
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, length, ltb, true, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌
+from native.List use get_elem?
+
+abbrev pub comment_block_start : List ℕ → ℕ → ℕ → Type 0
+comment_block_start is_comment idx start =
+    (start ≤ idx)
+    × ((k : ℕ) → start ≤ k → k < idx → get_elem? is_comment k ≡ Some 1)
+    × (0 < start → get_elem? is_comment (start - 1) ≢ Some 1)
+
+abbrev pub comment_slice_eq : List ℕ → ℕ → ℕ → Type 0
+comment_slice_eq out start cnt =
+    (j : ℕ) → j < cnt → get_elem? out j ≡ Some (start + j)

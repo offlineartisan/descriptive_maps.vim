@@ -1,0 +1,61 @@
+#![targets("x86_64-linux")]
+#![total]
+
+ghost { from native.List use get_elem? };
+ghost { from Rattle.dmaps_base.specs use comment_block_start, comment_slice_eq };
+
+/// Optimized O(K) comment collector: collects backwards with O(1) append then reverses in-place,
+/// mirroring Python's `comments.append(...); comments.reverse()`.
+/// Proved functionally identical to `dmaps_base::scan_comments_base`.
+pub fn scan_comments_opt(is_comment: &[u32], idx: usize, out: &mut [usize]) -> usize
+    requires { (idx ≤ length is_comment.now) × (idx ≤ length out.old) }
+    ensures {
+        (length out.new ≡ length out.old)
+        × (result ≤ idx)
+        × comment_block_start is_comment.now idx (idx - result)
+        × comment_slice_eq out.new (idx - result) result
+    }
+{
+    let mut cursor: usize = idx;
+    let mut count: usize = 0;
+    while cursor > 0 {
+        let prev = cursor - 1;
+        if is_comment[prev] != 1 {
+            break;
+        }
+        out[count] = prev;
+        cursor = prev;
+        count += 1;
+    }
+
+    // Reverse out[0..count] in-place in O(K/2) swaps.
+    let mut lo: usize = 0;
+    let mut hi: usize = count;
+    while lo + 1 < hi {
+        hi -= 1;
+        let tmp = out[lo];
+        out[lo] = out[hi];
+        out[hi] = tmp;
+        lo += 1;
+    }
+
+    count
+}
+
+#[test]
+fn test_scan_comments_opt_parity() {
+    let flags: [u32; 6] = [1, 1, 1, 0, 1, 1];
+    let mut out_b: [usize; 6] = [0; 6];
+    let mut out_o: [usize; 6] = [0; 6];
+    let c0_b = dmaps_base::scan_comments_base(&flags, 0, &mut out_b);
+    let c0_o = scan_comments_opt(&flags, 0, &mut out_o);
+    assert!(c0_b == 0 && c0_o == 0);
+
+    let c3_b = dmaps_base::scan_comments_base(&flags, 3, &mut out_b);
+    let c3_o = scan_comments_opt(&flags, 3, &mut out_o);
+    assert!(c3_b == 3 && c3_o == 3 && out_b[0] == out_o[0] && out_b[1] == out_o[1] && out_b[2] == out_o[2]);
+
+    let c6_b = dmaps_base::scan_comments_base(&flags, 6, &mut out_b);
+    let c6_o = scan_comments_opt(&flags, 6, &mut out_o);
+    assert!(c6_b == 2 && c6_o == 2 && out_b[0] == out_o[0] && out_b[1] == out_o[1]);
+}

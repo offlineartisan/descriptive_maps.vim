@@ -1,0 +1,26 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, None, Option, Some, [], cond, eqb, false, length, ltb, true, ℕ, ◌+◌, ◌-◌, ◌<◌, ◌∷◌, ◌≡◌, ◌≢◌, ◌≤◌
+from native.List use get_elem?
+from Rattle.dmaps_opt.crate.given use scan_comments_opt-given
+
+abbrev pub scan_comments_opt {𝓁} : scan_comments_opt-given {𝓁, _}
+scan_comments_opt = record {
+  loop-cursor = λ now.
+      (length now.out.old ≡ length now.args.out.old)
+      × (now.cursor + now.count ≡ now.idx)
+      × ((k : ℕ) → now.cursor ≤ k → k < now.idx → get_elem? now.is_comment.now k ≡ Some 1)
+      × ((j : ℕ) → j < now.count → get_elem? now.out.old j ≡ Some (now.idx - 1 - j));
+  loop-cursor-measure = λ now. now.cursor;
+  loop-lo = λ now.
+      (length now.out.old ≡ length now.args.out.old)
+      × (now.lo + now.hi ≡ now.count)
+      × (now.lo ≤ now.hi)
+      × ((j : ℕ) → j < now.lo → get_elem? now.out.old j ≡ Some (now.cursor + j))
+      × ((j : ℕ) → now.hi ≤ j → j < now.count → get_elem? now.out.old j ≡ Some (now.cursor + j))
+      × ((j : ℕ) → now.lo ≤ j → j < now.hi → get_elem? now.out.old j ≡ Some (now.idx - 1 - j));
+  loop-lo-measure = λ now. now.hi - now.lo;
+}
